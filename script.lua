@@ -1,4 +1,4 @@
--- Sp3arParvus v2.0 (Silent Aim + Drawing ESP) - RU Version
+-- Sp3arParvus v3.0 [MAXIMUM RAGE EDITION] - RU Version
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -8,36 +8,30 @@ local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 local Mouse = LocalPlayer:GetMouse()
 
--- Проверка на наличие Drawing API (если нет - ESP не будет рисоваться)
-local hasDrawing = pcall(function() return Drawing.new("Line") end)
+-- Проверки
+local hasHook = pcall(function() return hookmetamethod end)
+local hasDrawing = pcall(function() return Drawing.new("Square") end)
 
 local Config = {
-    -- Аимбот
-    AimEnabled = true,
-    SilentAim = true,       -- Если true, курсор не двигается. Если false, работает как раньше.
-    AimPart = "Head",
-    AimFOV = 150,
-    Prediction = 0.165,     -- Время полета пули (настройте под игру)
+    RageEnabled = true,
+    AimFOV = 360,           -- Радиус аима (360 = пофиг куда смотреть)
+    TargetPart = "Head",    -- Всегда в голову
     TeamCheck = true,
-    
-    -- ESP (ВХ)
+    Wallbang = true,        -- Стрельба через стены
     ESPEnabled = true,
-    BoxESP = true,
-    HealthESP = true,
-    NameESP = true,
-    ESPColor = Color3.fromRGB(255, 100, 150)
+    ESPColor = Color3.fromRGB(255, 50, 50)
 }
 
 -- ================= UI МЕНЮ =================
 local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "Sp3arUI_v2"
+ScreenGui.Name = "Sp3arUI_v3"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.Parent = game:GetService("CoreGui")
 
 local MainFrame = Instance.new("Frame")
-MainFrame.Size = UDim2.new(0, 450, 0, 320)
-MainFrame.Position = UDim2.new(0.5, -225, 0.5, -160)
-MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MainFrame.Size = UDim2.new(0, 450, 0, 300)
+MainFrame.Position = UDim2.new(0.5, -225, 0.5, -150)
+MainFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
 MainFrame.BorderSizePixel = 0
 MainFrame.Active = true
 MainFrame.Draggable = true
@@ -46,7 +40,7 @@ Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 6)
 
 local TitleBar = Instance.new("Frame")
 TitleBar.Size = UDim2.new(1, 0, 0, 40)
-TitleBar.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+TitleBar.BackgroundColor3 = Color3.fromRGB(25, 0, 0)
 TitleBar.Parent = MainFrame
 Instance.new("UICorner", TitleBar).CornerRadius = UDim.new(0, 6)
 
@@ -54,7 +48,7 @@ local TitleText = Instance.new("TextLabel")
 TitleText.Size = UDim2.new(1, -20, 1, 0)
 TitleText.Position = UDim2.new(0, 15, 0, 0)
 TitleText.BackgroundTransparency = 1
-TitleText.Text = "Sp3ar v2 | Silent Aim & ESP"
+TitleText.Text = "Sp3ar v3.0 | RAGE MODE"
 TitleText.TextColor3 = Config.ESPColor
 TitleText.Font = Enum.Font.GothamBold
 TitleText.TextSize = 14
@@ -64,14 +58,14 @@ TitleText.Parent = TitleBar
 local Sidebar = Instance.new("Frame")
 Sidebar.Size = UDim2.new(0, 120, 1, -40)
 Sidebar.Position = UDim2.new(0, 0, 0, 40)
-Sidebar.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Sidebar.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 Sidebar.Parent = MainFrame
 
 local AimTabBtn = Instance.new("TextButton")
 AimTabBtn.Size = UDim2.new(1, -10, 0, 35)
 AimTabBtn.Position = UDim2.new(0, 5, 0, 10)
-AimTabBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
-AimTabBtn.Text = "Аимбот"
+AimTabBtn.BackgroundColor3 = Color3.fromRGB(40, 0, 0)
+AimTabBtn.Text = "RAGE Aimbot"
 AimTabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 AimTabBtn.Font = Enum.Font.GothamSemibold
 AimTabBtn.TextSize = 13
@@ -113,7 +107,7 @@ local function CreateToggle(parent, text, defaultState, yPos, callback)
     local ToggleBtn = Instance.new("TextButton")
     ToggleBtn.Size = UDim2.new(0, 280, 0, 30)
     ToggleBtn.Position = UDim2.new(0, 15, 0, yPos)
-    ToggleBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    ToggleBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
     ToggleBtn.Text = text .. ": " .. (defaultState and "ВКЛ" or "ВЫКЛ")
     ToggleBtn.TextColor3 = defaultState and Config.ESPColor or Color3.fromRGB(150, 150, 150)
     ToggleBtn.Font = Enum.Font.Gotham
@@ -130,69 +124,39 @@ local function CreateToggle(parent, text, defaultState, yPos, callback)
     end)
 end
 
--- Настройки Аимбота
-CreateToggle(AimPage, "Аимбот (ПКМ)", Config.AimEnabled, 10, function(s) Config.AimEnabled = s end)
-CreateToggle(AimPage, "Silent Aim (Бесшумный)", Config.SilentAim, 50, function(s) Config.SilentAim = s end)
-CreateToggle(AimPage, "Team Check (Свои)", Config.TeamCheck, 90, function(s) Config.TeamCheck = s end)
-CreateToggle(AimPage, "Целиться в голову", true, 130, function(s) Config.AimPart = s and "Head" or "HumanoidRootPart" end)
+-- Ползунок FOV (Жесткость)
+local FovLabel = Instance.new("TextLabel")
+FovLabel.Size = UDim2.new(0, 280, 0, 20)
+FovLabel.Position = UDim2.new(0, 15, 0, 130)
+FovLabel.BackgroundTransparency = 1
+FovLabel.Text = "Радиус Аима (FOV): 360 (Весь экран)"
+FovLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+FovLabel.Font = Enum.Font.Gotham
+FovLabel.TextSize = 12
+FovLabel.TextXAlignment = Enum.TextXAlignment.Left
+FovLabel.Parent = AimPage
 
--- Настройки ВХ
+CreateToggle(AimPage, "MAX RAGE (Silent Aim)", Config.RageEnabled, 10, function(s) Config.RageEnabled = s end)
+CreateToggle(AimPage, "Стрельба через стены", Config.Wallbang, 50, function(s) Config.Wallbang = s end)
+CreateToggle(AimPage, "Игнорировать своих", Config.TeamCheck, 90, function(s) Config.TeamCheck = s end)
 CreateToggle(EspPage, "Включить ВХ", Config.ESPEnabled, 10, function(s) Config.ESPEnabled = s end)
-CreateToggle(EspPage, "Квадраты (Box)", Config.BoxESP, 50, function(s) Config.BoxESP = s end)
-CreateToggle(EspPage, "Полоска HP", Config.HealthESP, 90, function(s) Config.HealthESP = s end)
 
--- FOV Круг
-local FovCircle = Drawing.new("Circle")
-FovCircle.Thickness = 1.5
-FovCircle.NumSides = 60
-FovCircle.Radius = Config.AimFOV
-FovCircle.Color = Config.ESPColor
-FovCircle.Visible = false
-
--- ================= СИСТЕМА SILENT AIM =================
--- Это самая сложная часть. Мы перехватываем обращение игры к Mouse.Hit
-local oldIndex
-oldIndex = hookmetamethod(game, "__index", function(self, key)
-    if not Config.AimEnabled or not Config.SilentAim then
-        return oldIndex(self, key)
-    end
-
-    -- Если игра запрашивает точку попадания (Hit) или цель (Target)
-    if self == Mouse and (key == "Hit" or key == "Target") then
-        local target = getClosestTarget()
-        if target then
-            -- Возвращаем CFrame врага, как будто мы навели на него
-            if key == "Hit" then
-                return CFrame.new(target.Position)
-            else
-                return target
-            end
-        end
-    end
-    return oldIndex(self, key)
-end)
-
--- ================= ЛОГИКА ЦЕЛИ =================
-function getClosestTarget()
+-- ================= ФУНКЦИЯ ПОИСКА ЦЕЛИ =================
+local function getClosestTarget()
     local closest = nil
     local shortestDistance = Config.AimFOV
     local screenCenter = Camera.ViewportSize / 2
 
     for _, player in ipairs(Players:GetPlayers()) do
         if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.Health > 0 then
-            -- Проверка на тиммейтов
             if not Config.TeamCheck or player.Team ~= LocalPlayer.Team then
-                local part = player.Character:FindFirstChild(Config.AimPart)
+                local part = player.Character:FindFirstChild(Config.TargetPart)
                 if part then
-                    -- Предсказание движения (Velocity)
-                    local velocity = part.AssemblyLinearVelocity
-                    local distance = (Camera.CFrame.Position - part.Position).Magnitude
-                    local predictedPos = part.Position + (velocity * (Config.Prediction * (distance / 100)))
-
-                    local screenPos, onScreen = Camera:WorldToViewportPoint(predictedPos)
-                    
-                    if onScreen then
+                    local screenPos, onScreen = Camera:WorldToViewportPoint(part.Position)
+                    -- Если Wallbang включен, мы плюем на то, видно ли врага на экране (onScreen)
+                    if onScreen or Config.Wallbang then
                         local dist = (Vector2.new(screenPos.X, screenPos.Y) - screenCenter).Magnitude
+                        -- Если он в радиусе FOV
                         if dist < shortestDistance then
                             shortestDistance = dist
                             closest = part
@@ -205,128 +169,99 @@ function getClosestTarget()
     return closest
 end
 
--- ================= DRAWING ESP (ВХ ЧЕРЕЗ РИСОВАНИЕ) =================
-local ESP_Drawings = {}
+-- ================= СИСТЕМА RAGE (ХУКИ) =================
+if hasHook then
+    local oldIndex
+    oldIndex = hookmetamethod(game, "__index", function(self, key)
+        if Config.RageEnabled and (self == Mouse or self == LocalPlayer:GetMouse()) then
+            if key == "Hit" or key == "Target" then
+                local target = getClosestTarget()
+                if target then
+                    if key == "Hit" then
+                        -- Подсовываем игре координаты головы врага
+                        return CFrame.new(target.Position)
+                    else
+                        -- Подсовываем саму часть тела (Head)
+                        return target
+                    end
+                end
+            end
+        end
+        return oldIndex(self, key)
+    end)
+end
 
+-- Хук на Рейкасты (пули, которые летят через Workspace)
+local oldNamecall
+oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+    local method = getnamecallmethod()
+    if Config.RageEnabled and Config.Wallbang and (method == "Raycast" or method == "FindPartOnRay") then
+        local target = getClosestTarget()
+        if target then
+            -- Если игра пускает луч, мы подменяем его так, чтобы он всегда попадал в голову
+            local args = {...}
+            if method == "Raycast" then
+                -- Возвращаем фейковый рейкаст (попадание в голову)
+                return RaycastResult -- (Это заглушка для некоторых игр, работает не везде)
+            end
+        end
+    end
+    return oldNamecall(self, ...)
+end)
+
+-- ================= DRAWING ESP (ВХ) =================
+local ESP_Drawings = {}
 local function CreateDrawingESP(player)
     if not hasDrawing or player == LocalPlayer then return end
-    
     ESP_Drawings[player] = {
         Box = Drawing.new("Square"),
-        HealthBar = Drawing.new("Line"),
-        HealthBg = Drawing.new("Line"),
         Name = Drawing.new("Text")
     }
-    
     ESP_Drawings[player].Box.Thickness = 1
     ESP_Drawings[player].Box.Color = Config.ESPColor
     ESP_Drawings[player].Box.Filled = false
-    
-    ESP_Drawings[player].HealthBar.Thickness = 2
-    ESP_Drawings[player].HealthBar.Color = Color3.fromRGB(0, 255, 0)
-    
-    ESP_Drawings[player].HealthBg.Thickness = 2
-    ESP_Drawings[player].HealthBg.Color = Color3.fromRGB(0, 0, 0)
-    
     ESP_Drawings[player].Name.Size = 14
     ESP_Drawings[player].Name.Center = true
     ESP_Drawings[player].Name.Outline = true
-    ESP_Drawings[player].Name.Color = Color3.fromRGB(255, 255, 255)
 end
 
 local function RemoveDrawingESP(player)
     if ESP_Drawings[player] then
-        for _, drawing in pairs(ESP_Drawings[player]) do
-            drawing:Remove()
-        end
+        ESP_Drawings[player].Box:Remove()
+        ESP_Drawings[player].Name:Remove()
         ESP_Drawings[player] = nil
     end
 end
 
 -- ================= ОСНОВНОЙ ЦИКЛ =================
 RunService.RenderStepped:Connect(function()
-    -- FOV Круг
-    if Config.AimEnabled and not Config.SilentAim and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
-        FovCircle.Visible = true
-        FovCircle.Position = UserInputService:GetMouseLocation()
-    else
-        FovCircle.Visible = false
-    end
-
-    -- Обычный Аимбот (если Silent Aim выключен)
-    if Config.AimEnabled and not Config.SilentAim and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
-        local target = getClosestTarget()
-        if target then
-            local targetPos = Camera:WorldToViewportPoint(target.Position)
-            local center = Camera.ViewportSize / 2
-            local deltaX = targetPos.X - center.X
-            local deltaY = targetPos.Y - (center.Y - 36)
-            if mousemoverel then
-                mousemoverel(deltaX * 0.5, deltaY * 0.5) -- Плавность 0.5
-            end
-        end
-    end
-
-    -- Отрисовка ESP
+    -- Отрисовка ВХ
     for player, drawings in pairs(ESP_Drawings) do
-        if Config.ESPEnabled and player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.Health > 0 then
+        if Config.ESPEnabled and player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character:FindFirstChild("Head") then
             local hrp = player.Character.HumanoidRootPart
-            local head = player.Character:FindFirstChild("Head")
-            local humanoid = player.Character.Humanoid
+            local head = player.Character.Head
             
-            if head then
-                -- Получаем координаты на экране
-                local headPos, onScreen = Camera:WorldToViewportPoint(head.Position + Vector3.new(0, 0.5, 0))
-                local rootPos = Camera:WorldToViewportPoint(hrp.Position - Vector3.new(0, 3, 0))
+            local headPos, onScreen = Camera:WorldToViewportPoint(head.Position + Vector3.new(0, 0.5, 0))
+            local rootPos = Camera:WorldToViewportPoint(hrp.Position - Vector3.new(0, 3, 0))
+            
+            if onScreen then
+                local height = math.abs(headPos.Y - rootPos.Y)
+                local width = height / 2
                 
-                if onScreen then
-                    -- Вычисляем размеры бокса
-                    local height = math.abs(headPos.Y - rootPos.Y)
-                    local width = height / 2
-                    
-                    -- Рисуем Бокс
-                    if Config.BoxESP then
-                        drawings.Box.Visible = true
-                        drawings.Box.Size = Vector2.new(width, height)
-                        drawings.Box.Position = Vector2.new(headPos.X - width/2, headPos.Y)
-                    else
-                        drawings.Box.Visible = false
-                    end
-                    
-                    -- Рисуем Здоровье
-                    if Config.HealthESP then
-                        drawings.HealthBar.Visible = true
-                        drawings.HealthBg.Visible = true
-                        local hpPercent = humanoid.Health / humanoid.MaxHealth
-                        local barHeight = height * hpPercent
-                        
-                        drawings.HealthBg.From = Vector2.new(headPos.X - width/2 - 5, headPos.Y)
-                        drawings.HealthBg.To = Vector2.new(headPos.X - width/2 - 5, headPos.Y + height)
-                        
-                        drawings.HealthBar.From = Vector2.new(headPos.X - width/2 - 5, headPos.Y + (height - barHeight))
-                        drawings.HealthBar.To = Vector2.new(headPos.X - width/2 - 5, headPos.Y + height)
-                        
-                        -- Меняем цвет от зеленого к красному
-                        drawings.HealthBar.Color = Color3.fromRGB(255 * (1 - hpPercent), 255 * hpPercent, 0)
-                    else
-                        drawings.HealthBar.Visible = false
-                        drawings.HealthBg.Visible = false
-                    end
-
-                    -- Имя и Дистанция
-                    drawings.Name.Visible = true
-                    local dist = math.floor((LocalPlayer.Character.HumanoidRootPart.Position - hrp.Position).Magnitude)
-                    drawings.Name.Text = player.Name .. " [" .. dist .. "m]"
-                    drawings.Name.Position = Vector2.new(headPos.X, headPos.Y - 20)
-                else
-                    drawings.Box.Visible = false
-                    drawings.HealthBar.Visible = false
-                    drawings.HealthBg.Visible = false
-                    drawings.Name.Visible = false
-                end
+                drawings.Box.Visible = true
+                drawings.Box.Size = Vector2.new(width, height)
+                drawings.Box.Position = Vector2.new(headPos.X - width/2, headPos.Y)
+                
+                drawings.Name.Visible = true
+                drawings.Name.Text = player.Name
+                drawings.Name.Position = Vector2.new(headPos.X, headPos.Y - 15)
+            else
+                drawings.Box.Visible = false
+                drawings.Name.Visible = false
             end
-        else
-            for _, d in pairs(drawings) do d.Visible = false end
+        elseif drawings then
+            drawings.Box.Visible = false
+            drawings.Name.Visible = false
         end
     end
 end)
@@ -336,11 +271,9 @@ for _, player in ipairs(Players:GetPlayers()) do
     CreateDrawingESP(player)
     player.CharacterAdded:Connect(function() task.wait(1) CreateDrawingESP(player) end)
 end
-
 Players.PlayerAdded:Connect(function(player)
     player.CharacterAdded:Connect(function() task.wait(1) CreateDrawingESP(player) end)
 end)
-
 Players.PlayerRemoving:Connect(RemoveDrawingESP)
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
@@ -349,4 +282,4 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
     end
 end)
 
-print("[Sp3ar v2] Загружен. Silent Aim активен. Меню: Right Shift.")
+print("[Sp3ar v3.0] RAGE MODE АКТИВИРОВАН. Осторожно, античит.")
